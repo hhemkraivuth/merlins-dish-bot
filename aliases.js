@@ -47,7 +47,7 @@ const ITEM_ALIASES = {
   bacon_steak: ["bacon", "baconsteak"],
   rws: ["rws", "redwinestew"],
   dbs: ["dbs", "darkbeerstew"],
-  tuscan: ["tuscan", "tpb"],
+  tuscan: ["tuscan", "tpb", "tbp"],
   ragu: ["ragu", "noir"],
   bolognese: ["bolo", "bolognese", "bolog"],
   chicken_soup: ["chix", "cs", "chicsoup", "chics"],
@@ -67,16 +67,16 @@ const ITEM_ALIASES = {
   extra_spaghetti: ["spa", "spaghetti"],
 
   // Drinks
-  drink_maisonperrier_forever_lemon: ["perrier"],
-  drink_enziero_golden_apple_yuzu: ["enziero"],
+  drink_maisonperrier_forever_lemon: ["perrier", "maisonperrier", "foreverlemon"],
+  drink_enziero_golden_apple_yuzu: ["enziero", "enzero", "goldenapple", "yuzu"],
   drink_juza_sparkling: ["juza"],
-  drink_coke_original: ["coke"],
-  drink_coke_zero: ["cokez"],
-  drink_eden_green_apple: ["eden"],
-  drink_prebo_classic_muscat: ["prebom"],
-  drink_prebo_cream_cloud: ["preboc"],
-  drink_aw_rootbeer: ["aw"],
-  drink_sourhours_ginger_lemon: ["sour"],
+  drink_coke_original: ["coke", "cokeoriginal", "cokeorig"],
+  drink_coke_zero: ["cokez", "cokezero", "cokezerozero"],
+  drink_eden_green_apple: ["eden", "edengreenapple"],
+  drink_prebo_classic_muscat: ["prebom", "muscat", "prebomuscat", "classicmuscat"],
+  drink_prebo_cream_cloud: ["preboc", "creamcloud", "prebocream", "prebocreamcloud"],
+  drink_aw_rootbeer: ["aw", "awrootbeer", "rootbeer"],
+  drink_sourhours_ginger_lemon: ["sour", "sourhours", "gingerlemon"],
 };
 
 // Size-variant aliases (SIZE_OPTIONS ids in menu.js: "regular", "large")
@@ -128,7 +128,13 @@ function resolveItemId(typed, menu) {
   const lower = typed.trim().toLowerCase();
   if (itemLookup.has(lower)) return itemLookup.get(lower);
   const direct = menu.find((d) => d.id.toLowerCase() === lower);
-  return direct ? direct.id : null;
+  if (direct) return direct.id;
+  // Last try: spaces and symbols dropped, so "a&w" reads as aw, "bacon steak" as baconsteak and "en ziero" as enziero.
+  const plain = cleanWord(lower);
+  if (!plain) return null;
+  if (itemLookup.has(plain)) return itemLookup.get(plain);
+  const loose = menu.find((d) => cleanWord(d.id) === plain);
+  return loose ? loose.id : null;
 }
 
 // Resolves a typed word to a real SIZE_OPTIONS id ("regular"/"large"),

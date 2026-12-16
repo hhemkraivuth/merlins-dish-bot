@@ -39,6 +39,14 @@ function splitSegments(body, { MENU, resolveItemId, resolveVariantId }) {
         continue;
       }
     }
+    // A dish named with 2 to 4 words ("bacon steak 20", "coke zero 6", "en ziero 0", "cream cloud 16"): the longest run
+    // of leading words that is a dish wins, so "coke zero" is Coke Zero and not Coke followed by "zero".
+    let nameWords = 0;
+    for (let k = Math.min(4, words.length - 1); k >= 2; k -= 1) {
+      const lead = words.slice(0, k);
+      if (lead.every((w) => /^[a-z&]+$/i.test(w)) && resolveItemId(lead.join(" "), MENU)) { nameWords = k; break; }
+    }
+    if (nameWords) { segments.push({ word: words.slice(0, nameWords).join(" "), rest: words.slice(nameWords).join(" ") }); continue; }
     // "sr6" or "tpb3" typed with no space is the dish word "sr" / "tpb" followed by its number.
     const glued = /^([a-z&]+)(\d.*)$/i.exec(first);
     if (glued) segments.push({ word: glued[1], rest: [glued[2], ...words.slice(1)].join(" ") });
@@ -65,6 +73,7 @@ function createStockCommand(env) {
     // Whole dish: just a number.
     if (/^-?\d+$/.test(rest)) {
       const n = Math.max(0, parseInt(rest, 10));
+      const variantList = dish.requiresSize ? SIZE_OPTIONS : dish.requiresPasta ? PASTA_OPTIONS : [];
       return {
         name: dish.name,
         summary: n <= 0 ? `${dish.name} sold out` : `${dish.name} ${n}`,
@@ -72,7 +81,16 @@ function createStockCommand(env) {
           stockCount.set(dish.id, n);
           if (n <= 0) soldOut.add(dish.id);
           else soldOut.delete(dish.id);
-          return `"${dish.id}" stock set to ${n}.`;
+          // The sizes or pastas of this dish follow the whole dish, so the "stock" list never shows a dish sold out with
+          // Large 2 still under it. 0 sets every size to 0. A number above 0 lifts the sizes that were counted at 0
+          // and leaves every other size (a count above 0, or one closed with "soldout rws l") as it is.
+          for (const v of variantList) {
+            const key = variantKey(dish.id, v.id);
+            if (n <= 0) { variantStockCount.set(key, 0); soldOutVariants.add(key); }
+            else if (variantStockCount.has(key) && variantStockCount.get(key) <= 0) { variantStockCount.delete(key); soldOutVariants.delete(key); }
+          }
+          const sizesNote = variantList.length && n <= 0 ? ` Every ${dish.requiresSize ? "size" : "pasta"} is at 0 too.` : "";
+          return `"${dish.id}" stock set to ${n}.${sizesNote}`;
         },
       };
     }

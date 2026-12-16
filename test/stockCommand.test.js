@@ -128,3 +128,71 @@ test("Braised Lamb Shank takes ls / lamb", () => {
   assert.strictEqual(run("left ls 0").st.soldOut.has("braised_lamb_shank"), true);
   assert.strictEqual(run("left lamb 4").st.stockCount.get("braised_lamb_shank"), 4);
 });
+
+// ---- 16/12/2026: her group message after setstock ----
+test("dishes named with two words are read whole", () => {
+  const { st, out } = run("setstock bacon steak 20, coke original 11, coke zero 6, cream cloud 16, en ziero 0, a&w 16, muscat 15");
+  assert.strictEqual(st.stockCount.get("bacon_steak"), 20);
+  assert.strictEqual(st.stockCount.get("drink_coke_original"), 11);
+  assert.strictEqual(st.stockCount.get("drink_coke_zero"), 6);
+  assert.strictEqual(st.stockCount.get("drink_prebo_cream_cloud"), 16);
+  assert.strictEqual(st.stockCount.get("drink_enziero_golden_apple_yuzu"), 0);
+  assert.ok(st.soldOut.has("drink_enziero_golden_apple_yuzu"));
+  assert.strictEqual(st.stockCount.get("drink_aw_rootbeer"), 16);
+  assert.strictEqual(st.stockCount.get("drink_prebo_classic_muscat"), 15);
+  assert.ok(!/Not changed/.test(out), out);
+});
+
+test("tbp and tpb both mean Tuscan Pork Braise", () => {
+  const a = run("setstock tbp 7"); const b = run("setstock tpb 7");
+  assert.strictEqual(a.st.stockCount.get("tuscan"), 7);
+  assert.strictEqual(b.st.stockCount.get("tuscan"), 7);
+});
+
+test("her whole 18 item message changes every item and leaves nothing unchanged", () => {
+  const { st, out } = run("setstock\nbacon steak 20, bp 0, ls 4, rws l5 r7, dbs l4 r8, tbp 7, ragu 18, bolog 11, bs 6, cs 4\nperrier 21, muscat 15, cream cloud 16, en ziero 0, eden 1, a&w 16, coke original 11, coke zero 6");
+  assert.ok(!/Not changed/.test(out), out);
+  assert.match(out, /updated \(18\)/);
+  assert.strictEqual(st.stockCount.get("drink_coke_zero"), 6);
+});
+
+test("a whole dish at 0 also takes every size to 0, so no Large 2 stays under a sold out dish", () => {
+  const { st, cmd, variantKey } = mk();
+  cmd.run("dbs l2 r4");
+  const out = cmd.run("dbs 0");
+  assert.ok(st.soldOut.has("dbs"));
+  assert.strictEqual(st.variantStockCount.get(variantKey("dbs", "large")), 0);
+  assert.strictEqual(st.variantStockCount.get(variantKey("dbs", "regular")), 0);
+  assert.match(out, /Every size is at 0 too/);
+});
+
+test("a whole pasta dish at 0 takes every pasta to 0", () => {
+  const { st, cmd, variantKey } = mk();
+  cmd.run("bolo luma 3 riga 5");
+  cmd.run("bolo 0");
+  assert.strictEqual(st.variantStockCount.get(variantKey("bolognese", "lumache")), 0);
+  assert.strictEqual(st.variantStockCount.get(variantKey("bolognese", "rigatoni")), 0);
+});
+
+test("a whole dish number above 0 after a sold out brings the sizes back, and leaves other counts alone", () => {
+  const { st, cmd, variantKey } = mk();
+  cmd.run("rws l5 r7");
+  cmd.run("rws 0");
+  cmd.run("rws 10");
+  assert.ok(!st.soldOut.has("rws"));
+  assert.ok(!st.variantStockCount.has(variantKey("rws", "large")));
+  assert.ok(!st.soldOutVariants.has(variantKey("rws", "large")));
+  // a size with a real count is not touched
+  const m = mk();
+  m.cmd.run("rws l5 r0");
+  m.cmd.run("rws 10");
+  assert.strictEqual(m.st.variantStockCount.get(m.variantKey("rws", "large")), 5);
+  assert.ok(!m.st.variantStockCount.has(m.variantKey("rws", "regular")));
+});
+
+test("a size closed with soldout stays closed when the whole dish is set above 0", () => {
+  const { st, cmd, variantKey } = mk();
+  st.soldOutVariants.add(variantKey("rws", "large"));
+  cmd.run("rws 10");
+  assert.ok(st.soldOutVariants.has(variantKey("rws", "large")));
+});

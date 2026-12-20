@@ -115,11 +115,7 @@
         };
         fixm();
       }
-      if (mode === "both") {
-        // New Year touches arrive: sparkles over the menu header
-        const ms = document.getElementById("menu-screen");
-        if (ms) ms.insertAdjacentHTML("beforeend", sparks("xm-sparks-menu"));
-      }
+      // Menu sparkles removed 20/12/2026: the fixed sparkles sat on top of the menu text
     } else {
       // New Year only: closed screen
       const closed = document.getElementById("closed-screen");

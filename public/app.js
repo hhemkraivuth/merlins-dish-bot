@@ -387,9 +387,9 @@ function showDirectOrderScreen() {
 // lines and shows three dishes to start with. Tapping one scrolls the menu to that dish's normal card and flashes it.
 // To change the three picks, edit INTRO_PICKS. A pick that is not on the menu or is sold out is skipped.
 const INTRO_PICKS = [
-  { name: "Polished Pork Bolognese", tag: "Classic for a Reason", bg: "#fff", fg: "#E63D23" },
-  { name: "Red Wine Beef Stew", tag: "It's Bourguignon Baby", bg: "#F8CC1A", fg: "#1B2559" },
-  { name: "Braised Lamb Shank", tag: "Tender Enough for a Spoon", bg: "#63CBC6", fg: "#1B2559" },
+  { name: "Polished Pork Bolognese", tag: "Classic for a Reason", bg: "#FBF8F2", fg: "#95171A" },
+  { name: "Red Wine Beef Stew", tag: "It's Bourguignon Baby", bg: "#00D2D3", fg: "#1A1210" },
+  { name: "Braised Lamb Shank", tag: "Tender Enough for a Spoon", bg: "#FBF8F2", fg: "#1A1210" },
 ];
 function introAudience(src) { return src === "ig" || /^ad\d*$/.test(src); }
 function renderIntroCard() {

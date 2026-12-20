@@ -4,7 +4,7 @@
 //   26/12/2026 to 15/01/2027  New Year only
 // Preview any time with ?xmas=1 (Christmas), ?xmas=both, ?xmas=ny (New Year), ?xmas=0 (off). To remove the whole layer, delete the two xmas tags in index.html.
 (function () {
-  const COLS = ["#E63D23", "#294BD4", "#F8CC1A", "#63CBC6"];
+  const COLS = ["#95171A", "#2374FF", "#FFC617", "#00D2D3"];
   const q = new URLSearchParams(location.search).get("xmas");
   try { if (q !== null) sessionStorage.setItem("xmasMode", q); } catch (e) {}
   let override = q;

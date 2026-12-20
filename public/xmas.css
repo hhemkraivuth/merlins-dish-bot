@@ -57,7 +57,6 @@ html[data-xmas="ny"] #closed-screen .xm-nut { display: block; }
 .xm-sparks { display: none; position: fixed; left: 0; right: 0; top: 0; height: 300px; pointer-events: none; z-index: 55; }
 .xm-sparks span { position: absolute; opacity: .85; }
 html[data-xmas="ny"] #closed-screen.active .xm-sparks { display: block; }
-html[data-xmas="both"] #menu-screen.active .xm-sparks-menu { display: block; height: 150px; opacity: .8; }
 
 /* characters peeking over dish photos: placed by xmas.js, a few cards only, never touching each other */
 .xm-char { position: absolute; width: 34px; height: 36px; background: center/contain no-repeat; pointer-events: none; z-index: 2; }

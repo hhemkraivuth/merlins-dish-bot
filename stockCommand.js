@@ -137,6 +137,8 @@ function createStockCommand(env) {
           if (n <= 0) soldOutVariants.add(key);
           else soldOutVariants.delete(key);
         }
+        // Every size counted: the sizes are now the count, so an old whole dish number must not cap them.
+        if (dish.requiresSize && variantList.every((v) => resolved.some((r) => r.variant.id === v.id))) stockCount.delete(dish.id);
         // Setting stock above zero for any size/pasta means the dish is on sale again, so lift an earlier
         // whole-dish "sold out" mark or zero count.
         if (resolved.some((r) => r.n > 0)) {

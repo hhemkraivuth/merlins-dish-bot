@@ -196,3 +196,12 @@ test("a size closed with soldout stays closed when the whole dish is set above 0
   cmd.run("rws 10");
   assert.ok(st.soldOutVariants.has(variantKey("rws", "large")));
 });
+
+test("counting both sizes replaces an older whole dish number", () => {
+  const { st, variantKey } = run("left tpb 7");
+  assert.strictEqual(st.stockCount.get("tuscan"), 7);
+  const two = run("left tpb 7, tpb 6r 4l");
+  assert.strictEqual(two.st.stockCount.has("tuscan"), false);
+  assert.strictEqual(two.st.variantStockCount.get(two.variantKey("tuscan", "regular")), 6);
+  assert.strictEqual(two.st.variantStockCount.get(two.variantKey("tuscan", "large")), 4);
+});

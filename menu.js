@@ -44,7 +44,7 @@ const MENU = [
   // -- Main Dishes --
   { id: "rws", name: "Red Wine Beef Stew", price: 285, category: "mains", image: "https://res.cloudinary.com/x2znhtgb/image/upload/v1788766600/rws.png", requiresSize: true, description: "Signature 8-hour slow-braised Beef Bourguignon, using AU beef with red wine for a deep, meltingly tender finish. // Recommend pairing with Tubetti." },
   { id: "dbs", name: "Dark Beer Stew", price: 265, category: "mains", image: "https://res.cloudinary.com/x2znhtgb/image/upload/v1788766601/dbs.png", requiresSize: true, description: "Traditional Irish-style stew with AU beef slow-cooked for 8 hours in a deep, aromatic stout reduction. // Recommend pairing with Tubetti." },
-  { id: "tuscan", name: "Tuscan Pork Braise", price: 245, category: "mains", image: "https://res.cloudinary.com/x2znhtgb/image/upload/v1788766599/tpb.png", description: "Slow-braised Tuscan pork. Meltingly tender, juicy pork chunks simmered in a rich tomato base with premium balsamic vinegar, hearty carrot batonnets, and mushrooms. // Recommend pairing with Lumache." },
+  { id: "tuscan", name: "Tuscan Pork Braise", price: 245, category: "mains", image: "https://res.cloudinary.com/x2znhtgb/image/upload/v1788766599/tpb.png", requiresSize: true, sizeLabels: { regular: "Regular (355g)", large: "Large (530g)" }, description: "Slow-braised Tuscan pork. Meltingly tender, juicy pork chunks simmered in a rich tomato base with premium balsamic vinegar, hearty carrot batonnets, and mushrooms. // Recommend pairing with Lumache." },
 
   // -- Pasta (bundled dishes, pasta choice is mandatory and mostly free,
   //    Tubetti/Radiatori add a small surcharge -- see PASTA_OPTIONS below) --
@@ -108,11 +108,12 @@ const PASTA_OPTIONS = [
 ];
 
 // Serving size choices, used for dishes marked "requiresSize: true" above
-// (Red Wine Beef Stew, Dark Beer Stew). Mirrors the PASTA_OPTIONS pattern --
+// (Red Wine Beef Stew, Dark Beer Stew, Tuscan Pork Braise). Mirrors the PASTA_OPTIONS pattern --
 // "Regular" is the base price already on the dish, "Large" adds
 // mandatorySurcharge on top. Change the surcharge here if the price gap
 // between sizes ever changes.
 // label is only what the customer reads on the size sheet (with the weight). name stays
+// A dish with its own weights sets sizeLabels on its menu line (Tuscan).
 // plain because it is what the cart, the LINE flow and the books use to match dishes.
 const SIZE_OPTIONS = [
   { id: "regular", name: "Regular", label: "Regular (350g)", mandatorySurcharge: 0 },

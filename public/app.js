@@ -722,7 +722,7 @@ function openOptionSheet(dish) {
           const sur = o.mandatorySurcharge ? `+฿${o.mandatorySurcharge}` : "฿0";
           return `<button type="button" class="sheet-option" data-id="${o.id}" ${soldOut ? "disabled" : ""}>
             <span class="radio"></span>
-            <span class="opt-name">${o.label || o.name}${soldOut ? " (sold out)" : ""}${recById.get(o.id) && !soldOut ? `<span class="opt-rec">Recommended</span>` : ""}</span>
+            <span class="opt-name">${(isSize && dish.sizeLabels && dish.sizeLabels[o.id]) || o.label || o.name}${soldOut ? " (sold out)" : ""}${recById.get(o.id) && !soldOut ? `<span class="opt-rec">Recommended</span>` : ""}</span>
             <span class="opt-price">${sur}</span>
           </button>`;
         }).join("")}

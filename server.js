@@ -2748,6 +2748,7 @@ app.get("/api/menu", (req, res) => {
       badge: d.badge || (mostOrderedIds.has(d.id) ? "Most ordered" : null),
       requiresPasta: !!d.requiresPasta,
       requiresSize: !!d.requiresSize,
+      sizeLabels: d.sizeLabels || null,
       offersNoodles: offersNoodles(d),
       noodleSkip: noodleLib.skippedIds(d),
       noodleOrder: noodleLib.orderIds(d),

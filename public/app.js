@@ -2001,6 +2001,7 @@ function resetOrder() {
   document.getElementById("schedule-picker").classList.add("hidden");
   document.getElementById("schedule-confirm-msg").classList.add("hidden");
   document.querySelectorAll("[data-timing]").forEach((b) => b.classList.toggle("active", b.dataset.timing === "ASAP"));
+  document.getElementById("cook-time-hint").classList.remove("hidden");
   document.getElementById("manual-address").value = "";
   document.getElementById("address-note").value = "";
   document.getElementById("cart-name-input").value = "";
@@ -2071,6 +2072,7 @@ function showClosedScreen() {
 
 async function switchToScheduled() {
   timing = "SCHEDULED";
+  document.getElementById("cook-time-hint").classList.add("hidden");
   document.querySelectorAll("[data-timing]").forEach((b) => b.classList.toggle("active", b.dataset.timing === "SCHEDULED"));
   document.getElementById("schedule-picker").classList.remove("hidden");
   showScreen("delivery-screen");
@@ -2133,6 +2135,7 @@ function wireStaticEvents() {
   document.querySelectorAll("[data-timing]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       timing = btn.dataset.timing;
+      document.getElementById("cook-time-hint").classList.toggle("hidden", timing !== "ASAP");
       document.querySelectorAll("[data-timing]").forEach((b) => b.classList.toggle("active", b === btn));
       document.getElementById("schedule-picker").classList.toggle("hidden", timing !== "SCHEDULED");
       if (timing === "SCHEDULED") {

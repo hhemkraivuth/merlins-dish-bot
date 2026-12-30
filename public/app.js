@@ -1816,7 +1816,7 @@ function renderReviewScreen() {
   const grandTotal = foodTotal + deliveryFee;
   document.getElementById("review-food-total").textContent = `฿${foodTotal}`;
   document.getElementById("review-delivery").textContent =
-    fulfilment === "PICKUP" ? "Pick up at Chan" : deliveryFee === 0 ? "FREE (within 2km)" : `฿${deliveryFee}`;
+    fulfilment === "PICKUP" ? "Pick up at Chan branch" : deliveryFee === 0 ? "FREE (within 2km)" : `฿${deliveryFee}`;
   document.getElementById("review-timing").textContent =
     timing === "ASAP"
       ? "Right away"

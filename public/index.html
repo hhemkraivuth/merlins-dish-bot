@@ -180,9 +180,17 @@
 <div id="delivery-screen" class="screen">
   <header class="subbar">
     <button class="back-btn" data-back="cart-screen">←</button>
-    <h2>Delivery details</h2>
+    <h2 id="delivery-title">Delivery details</h2>
   </header>
   <main class="form-area">
+
+    <section class="field-group hidden" id="fulfil-group">
+      <label>How would you like it?</label>
+      <div class="pill-toggle">
+        <button type="button" class="pill active" data-fulfil="DELIVERY">🛵 Delivery</button>
+        <button type="button" class="pill" data-fulfil="PICKUP">🛍 Pick up at Chan</button>
+      </div>
+    </section>
 
     <section class="field-group">
       <label>When would you like this?</label>
@@ -203,7 +211,14 @@
       </div>
     </section>
 
-    <section class="field-group">
+    <section class="field-group hidden" id="pickup-card">
+      <div class="location-result">
+        Pick up from our Chan branch. No delivery fee.<br>
+        <a id="pickup-map" target="_blank" rel="noopener">📍 Open in Google Maps</a>
+      </div>
+    </section>
+
+    <section class="field-group" id="location-group">
       <label>Delivery location</label>
       <div id="saved-address-hint" class="saved-address-hint hidden">
         <span class="sa-title">📍 Delivering to your last address</span>
@@ -220,13 +235,13 @@
       </details>
     </section>
 
-    <section class="field-group">
+    <section class="field-group" id="rider-note-group">
       <label for="address-note">Notes for the rider <span class="required-mark">*</span></label>
       <input type="text" id="address-note" class="text-input" placeholder="Unit number or a place to deliver, e.g. lobby" required />
     </section>
 
-    <section class="rate-strip">
-      <p class="rate-title">Delivery rates from Asok branch</p>
+    <section class="rate-strip" id="rate-strip">
+      <p class="rate-title" id="rate-title">Delivery rates from Asok branch</p>
       <div id="free-delivery-note" class="rate-grid"></div>
       <p id="rate-foot" class="rate-foot"></p>
     </section>

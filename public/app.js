@@ -52,6 +52,7 @@ let timing = "ASAP";
 let scheduleDate = null; // "YYYY-MM-DD"
 let scheduleTime = null; // "HH:mm"
 let deliveryLocation = null; // { lat, lng } or null
+let fulfilment = "DELIVERY"; // or "PICKUP" (Chan only)
 let manualAddress = "";
 let needsManualFee = null; // true/false/null (unknown yet) -- only true beyond the flat-rate tiers (>10km)
 let confirmedDeliveryFee = 0; // auto-set for 0-5km tiers, or set once Merlin's Dish replies for a >5km order
@@ -90,6 +91,7 @@ function computeDeliveryFee(km, foodTotal) {
 // it is recalculated every time; for manual fees (over 5km or a typed
 // address) it is the amount Merlin's Dish confirmed.
 function currentDeliveryFee() {
+  if (fulfilment === "PICKUP") return 0;
   if (!needsManualFee && distanceKm != null) {
     return computeDeliveryFee(distanceKm, cartTotal()).fee;
   }
@@ -322,6 +324,7 @@ async function init() {
     ANNOUNCEMENT = menuRes.announcement || null;
     SHOP_INFO = shopRes;
     setupLineLinks();
+    setupBranches();
     // Keep the delivery wording in the static page in step with the server's numbers.
     const dfNote = document.getElementById("free-delivery-note");
     if (dfNote) {
@@ -1567,11 +1570,42 @@ function useMyLocation(silent) {
   );
 }
 
+// Chan branch. SHOP_INFO.branches is only sent once Chan is switched on.
+const chanBranch = () => ((SHOP_INFO.branches || []).find((b) => b.id === "chan") || null);
+let nearestName = "";
+function nearestBranch(lat, lng) {
+  let best = null;
+  for (const b of SHOP_INFO.branches || []) {
+    const km = distanceKmBetween(b.lat, b.lng, lat, lng);
+    if (!best || km < best.km) best = { name: b.name, km };
+  }
+  return best;
+}
+function setFulfilment(kind) {
+  fulfilment = chanBranch() ? kind : "DELIVERY";
+  const pickup = fulfilment === "PICKUP";
+  document.querySelectorAll("[data-fulfil]").forEach((b) => b.classList.toggle("active", b.dataset.fulfil === fulfilment));
+  ["location-group", "rider-note-group", "rate-strip"].forEach((id) => document.getElementById(id).classList.toggle("hidden", pickup));
+  document.getElementById("pickup-card").classList.toggle("hidden", !pickup);
+  if (!pickup && map) setTimeout(() => map.invalidateSize(), 50);
+}
+function setupBranches() {
+  const chan = chanBranch();
+  if (!chan) return;
+  document.getElementById("fulfil-group").classList.remove("hidden");
+  document.getElementById("delivery-title").textContent = "Delivery or pick up";
+  document.getElementById("pickup-map").href = chan.mapUrl;
+  document.getElementById("rate-title").textContent = "Delivery rates, same from Asok and Chan";
+  document.querySelectorAll("[data-fulfil]").forEach((b) => b.addEventListener("click", () => setFulfilment(b.dataset.fulfil)));
+}
+
 function setDeliveryLocation(lat, lng) {
   deliveryLocation = { lat, lng };
   manualAddress = "";
-  if (SHOP_INFO.shopLat != null && SHOP_INFO.shopLng != null) {
-    distanceKm = distanceKmBetween(SHOP_INFO.shopLat, SHOP_INFO.shopLng, lat, lng);
+  const near = nearestBranch(lat, lng);
+  nearestName = near ? near.name : "";
+  if (near || (SHOP_INFO.shopLat != null && SHOP_INFO.shopLng != null)) {
+    distanceKm = near ? near.km : distanceKmBetween(SHOP_INFO.shopLat, SHOP_INFO.shopLng, lat, lng);
     needsManualFee = computeDeliveryFee(distanceKm, cartTotal()).manual;
   } else {
     needsManualFee = true;
@@ -1589,16 +1623,16 @@ function renderLocationResult() {
   if (SHOP_INFO.shopLat != null && SHOP_INFO.shopLng != null && distanceKm != null) {
     const tier = computeDeliveryFee(distanceKm, cartTotal());
     if (tier.manual) {
-      resultEl.textContent = `${distanceKm.toFixed(1)}km away, outside our 10km delivery zone. Merlin's Dish will confirm the delivery fee shortly.`;
+      resultEl.textContent = `${distanceKm.toFixed(1)}km ${nearestName && SHOP_INFO.branches ? `from our ${nearestName} branch` : "away"}, outside our 10km delivery zone. Merlin's Dish will confirm the delivery fee shortly.`;
       resultEl.classList.add("manual");
     } else if (tier.fee === 0) {
-      resultEl.textContent = `${distanceKm.toFixed(1)}km away, free delivery! 🎉`;
+      resultEl.textContent = `${distanceKm.toFixed(1)}km ${nearestName && SHOP_INFO.branches ? `from our ${nearestName} branch` : "away"}, free delivery! 🎉`;
       resultEl.classList.add("free");
     } else if (distanceKm <= 2) {
-      resultEl.textContent = `${distanceKm.toFixed(1)}km away, delivery ฿${tier.fee}. Add ฿${freeDeliveryMin() - cartTotal()} more to your order for free delivery.`;
+      resultEl.textContent = `${distanceKm.toFixed(1)}km ${nearestName && SHOP_INFO.branches ? `from our ${nearestName} branch` : "away"}, delivery ฿${tier.fee}. Add ฿${freeDeliveryMin() - cartTotal()} more to your order for free delivery.`;
       resultEl.classList.add("flat-fee");
     } else {
-      resultEl.textContent = `${distanceKm.toFixed(1)}km away, delivery fee ฿${tier.fee}.`;
+      resultEl.textContent = `${distanceKm.toFixed(1)}km ${nearestName && SHOP_INFO.branches ? `from our ${nearestName} branch` : "away"}, delivery fee ฿${tier.fee}.`;
       resultEl.classList.add("flat-fee");
     }
   } else {
@@ -1782,7 +1816,7 @@ function renderReviewScreen() {
   const grandTotal = foodTotal + deliveryFee;
   document.getElementById("review-food-total").textContent = `฿${foodTotal}`;
   document.getElementById("review-delivery").textContent =
-    deliveryFee === 0 ? "FREE (within 2km)" : `฿${deliveryFee}`;
+    fulfilment === "PICKUP" ? "Pick up at Chan" : deliveryFee === 0 ? "FREE (within 2km)" : `฿${deliveryFee}`;
   document.getElementById("review-timing").textContent =
     timing === "ASAP"
       ? "Right away"
@@ -1855,6 +1889,7 @@ async function submitOrder() {
     lineUserId: LINE_USER_ID,
     items: cartLines().map((l) => ({ itemId: l.itemId, qty: l.qty, pastaChoice: l.pastaChoice, sizeChoice: l.sizeChoice, isRewardLine: !!l.isRewardLine })),
     timing,
+    fulfilment,
     scheduledFor: timing === "SCHEDULED" ? { date: scheduleDate, time: scheduleTime } : null,
     location: deliveryLocation,
     addressText: manualAddress || null,
@@ -1895,6 +1930,9 @@ async function submitOrder() {
       timing === "SCHEDULED" && scheduleDate && scheduleTime
         ? `Payment received! Your order is confirmed for delivery on ${formatDateDDMMYYYY(scheduleDate)} at ${scheduleTime}.`
         : "All set! The food will be with you shortly. You can close this window.";
+    const finalMessage = fulfilment !== "PICKUP" ? placedMessage
+      : timing === "SCHEDULED" ? `Payment received! Pick up at our Chan branch on ${formatDateDDMMYYYY(scheduleDate)} at ${scheduleTime}.`
+      : "All set! Pick up at our Chan branch. You can close this window.";
     const confirmTitle = document.getElementById("confirm-title");
     const confirmMessage = document.getElementById("confirm-message");
     if (data.manualReview) {
@@ -1903,10 +1941,10 @@ async function submitOrder() {
       confirmTitle.textContent = "Order received";
       confirmMessage.textContent = "We're checking your payment now. This page will update by itself.";
       showScreen("confirm-screen");
-      watchManualOrder(data.statusToken, placedMessage);
+      watchManualOrder(data.statusToken, finalMessage);
     } else {
       confirmTitle.textContent = "Order placed!";
-      confirmMessage.textContent = placedMessage;
+      confirmMessage.textContent = finalMessage;
       showScreen("confirm-screen");
     }
   } catch (err) {
@@ -1958,6 +1996,7 @@ function resetOrder() {
   feeRequestId = null;
   feePollActive = false;
   distanceKm = null;
+  setFulfilment("DELIVERY");
   slipFile = null;
   document.getElementById("schedule-picker").classList.add("hidden");
   document.getElementById("schedule-confirm-msg").classList.add("hidden");
@@ -2128,18 +2167,19 @@ function wireStaticEvents() {
   });
 
   document.getElementById("to-review-btn").addEventListener("click", async () => {
-    if (map && !deliveryLocation) {
+    const pickup = fulfilment === "PICKUP";
+    if (!pickup && map && !deliveryLocation) {
       showToast("Please tap \"Use my current location\" or drag the pin to your delivery spot first.", true);
       flashInvalid("map");
       return;
     }
-    if (!map && !deliveryLocation && manualAddress.trim().length < 5) {
+    if (!pickup && !map && !deliveryLocation && manualAddress.trim().length < 5) {
       showToast("Please type your delivery address first.", true);
       flashInvalid("manual-address");
       return;
     }
     addressNote = document.getElementById("address-note").value.trim();
-    if (!addressNote) {
+    if (!pickup && !addressNote) {
       showToast("Please add a note for the rider (unit number or where to deliver).", true);
       flashInvalid("address-note");
       return;
@@ -2156,7 +2196,7 @@ function wireStaticEvents() {
       return;
     }
 
-    if (needsManualFee) {
+    if (!pickup && needsManualFee) {
       await requestDeliveryFeeAndWait();
     } else {
       // The fee is worked out by currentDeliveryFee() when the review screen renders

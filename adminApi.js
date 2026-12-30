@@ -286,6 +286,14 @@ function mount(app, ctx) {
     await done(res);
   }));
 
+  // Switch the Chan branch (nearest branch delivery fees and Chan pick up) on or off: { open: true }.
+  router.post("/branch", wrap(async (req, res) => {
+    const open = (req.body || {}).open;
+    if (typeof open !== "boolean") return bad(res, "Say open true or false");
+    ctx.setChanOpen(open);
+    await done(res);
+  }));
+
   // Delivery fees: free minimum, fee under that inside 2km, and the three flat zones.
   router.post("/delivery", wrap(async (req, res) => {
     const b = req.body || {};

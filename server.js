@@ -643,6 +643,8 @@ function cartSummaryText(cart) {
   return `Your order so far:\n${body}\n\nTotal: ฿${cartTotal(cart)}`;
 }
 
+const branchLib = require("./branches");
+
 // Straight-line distance in km between two coordinates (Haversine formula).
 function distanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
@@ -2802,6 +2804,8 @@ app.get("/api/shop-info", (req, res) => {
     freeDeliveryMin: FREE_DELIVERY_MIN,
     smallOrderFee: SMALL_ORDER_FEE,
     zoneFees: ZONE_FEES,
+    // Only filled in once Chan is switched on, so the order web stays exactly as before until then.
+    branches: branchLib.state.chanOpen ? branchLib.openBranches() : null,
   });
 });
 
@@ -2877,6 +2881,12 @@ app.post("/api/request-delivery-fee", express.json(), async (req, res) => {
     km = distanceKm(shopLat, shopLng, location.lat, location.lng);
   }
 
+  let fromBranch = "";
+  if (branchLib.state.chanOpen && hasPin) {
+    const near = branchLib.nearest(location.lat, location.lng);
+    if (near) { km = near.km; fromBranch = ` from ${near.branch.name}`; }
+  }
+
   const orderNo = await nextOrderNo();
   const requestId = makeRequestId();
   pendingFeeRequests.set(requestId, {
@@ -2897,7 +2907,7 @@ app.post("/api/request-delivery-fee", express.json(), async (req, res) => {
           `📍 DELIVERY FEE NEEDED #${orderNo}\n` +
           `Customer: ${displayName}${phone ? ` (${phone})` : ""}\n` +
           `Order: ${lines.join(", ")}\n` +
-          `Distance: ${km != null ? km.toFixed(1) + "km" : "unknown"}\n` +
+          `Distance: ${km != null ? km.toFixed(1) + "km" + fromBranch : "unknown"}\n` +
           `${hasPin ? "Pin" : "Typed address"}: ${mapsLink || "not provided"}\n` +
           `${addressText && addressText.trim() ? `Address: ${addressText.trim()}\n` : ""}` +
           `${addressNote ? `Notes: ${addressNote}\n` : ""}` +
@@ -3074,7 +3084,7 @@ app.post("/api/place-order", upload.single("slip"), async (req, res) => {
   if (!order.name || !order.phone) {
     return res.status(400).json({ success: false, error: "MISSING_INFO", message: "Name and phone are required." });
   }
-  if (!order.addressNote || !order.addressNote.trim()) {
+  if (order.fulfilment !== "PICKUP" && (!order.addressNote || !order.addressNote.trim())) {
     return res.status(400).json({ success: false, error: "MISSING_INFO", message: "Please add a note for the rider (unit number or where to deliver)." });
   }
 
@@ -3233,6 +3243,19 @@ app.post("/api/place-order", upload.single("slip"), async (req, res) => {
   // what Merlin's Dish actually confirmed via the pending request id. For
   // 0-5km orders, recompute the flat-rate tier here from the distance the
   // browser reported, rather than trusting order.needsManualFee/fee directly.
+  // Pick up is Chan only. Delivery is priced from whichever open branch is closest to the pin, worked out here.
+  const isPickup = order.fulfilment === "PICKUP";
+  delete order.branchName;
+  if (isPickup) {
+    if (!branchLib.state.chanOpen) {
+      return res.status(409).json({ success: false, error: "PICKUP_UNAVAILABLE", message: "Pick up isn't available right now. Please choose delivery." });
+    }
+    Object.assign(order, { branchName: "Chan", distanceKm: null, needsManualFee: false, feeRequestId: null, location: null, addressText: null, addressNote: "" });
+  } else if (branchLib.state.chanOpen && order.location && Number.isFinite(order.location.lat) && Number.isFinite(order.location.lng)) {
+    const near = branchLib.nearest(order.location.lat, order.location.lng);
+    if (near) { order.distanceKm = near.km; order.branchName = near.branch.name; }
+  }
+
   let deliveryFeeAmount = 0;
   if (typeof order.distanceKm === "number") {
     const tier = computeDeliveryFee(order.distanceKm, foodTotal);
@@ -3368,7 +3391,10 @@ async function completeLiffOrder(ctx) {
     if (remaining <= 0) soldOut.add(line.itemId);
   }
 
-  const fullAddress = order.location
+  const isPickup = order.fulfilment === "PICKUP";
+  const fullAddress = isPickup
+    ? "PICK UP at Chan"
+    : order.location
     ? await describeLocation(order.location.lat, order.location.lng)
     : order.addressText || "(not provided)";
   const addressWithNote = order.addressNote ? `${fullAddress} -- ${order.addressNote}` : fullAddress;
@@ -3376,8 +3402,9 @@ async function completeLiffOrder(ctx) {
   const timingLine = isScheduled
     ? `PRE-ORDER for ${scheduledForMoment.format("DD/MM/YYYY")} at ${scheduledForMoment.format("HH:mm")}`
     : "Right away";
-  const deliveryLine =
-    deliveryFeeAmount === 0 && !order.needsManualFee
+  const deliveryLine = isPickup
+    ? "none, customer picks up"
+    : deliveryFeeAmount === 0 && !order.needsManualFee
       ? `FREE (${(order.distanceKm || 0).toFixed(1)}km, within 2km zone)`
       : `฿${deliveryFeeAmount}${
           order.distanceKm
@@ -3398,9 +3425,12 @@ async function completeLiffOrder(ctx) {
       const text = [
         head,
         timingHeadline,
+        ...(order.branchName ? [`BRANCH: ${order.branchName.toUpperCase()}${isPickup ? " (PICK UP)" : ""}`] : []),
         `ITEMS\n${itemRows(lines)}`,
         `TOTAL ฿${total}\nFood ฿${foodTotal}\n${totalDiscount > 0 ? `Discount -฿${totalDiscount}${promoLabelsUsed.length ? ` (${promoLabelsUsed.join(", ")})` : ""}\n` : ""}Delivery ${deliveryLine}`,
-        `DELIVER TO\n${order.name}\n${order.phone}\n${/^https?:/.test(fullAddress) ? (order.addressText || "(pin only)") : fullAddress}\nRider note: ${order.addressNote || "none"}${mapsLink ? `\nMap: ${mapsLink}` : ""}`,
+        isPickup
+          ? `PICK UP AT CHAN\n${order.name}\n${order.phone}`
+          : `DELIVER TO\n${order.name}\n${order.phone}\n${/^https?:/.test(fullAddress) ? (order.addressText || "(pin only)") : fullAddress}\nRider note: ${order.addressNote || "none"}${mapsLink ? `\nMap: ${mapsLink}` : ""}`,
         manual
           ? `PAYMENT\nPaid via: ${order.paymentMethod}\nSlip checked by you`
           : `PAYMENT\nPaid via: ${order.paymentMethod}\nSlip ฿${slip.amountInSlip}\nRef: ${slip.transRef}`,
@@ -3471,7 +3501,10 @@ async function completeLiffOrder(ctx) {
 
   if (order.lineUserId) {
     let confirmationText;
-    if (isScheduled) {
+    if (isPickup) {
+      const when = isScheduled ? ` on ${scheduledForMoment.format("DD/MM/YYYY")} at ${scheduledForMoment.format("HH:mm")}` : "";
+      confirmationText = `Payment received! Your order is confirmed for pick up at our Chan branch${when}.\n${branchLib.CHAN.mapUrl}\nThank you for ordering from Merlin's Dish!`;
+    } else if (isScheduled) {
       const prettyDate = scheduledForMoment.format("DD/MM/YYYY");
       const prettyTime = scheduledForMoment.format("HH:mm");
       confirmationText = isShopOpen()
@@ -3586,14 +3619,16 @@ async function forwardLiffOrderForManualReview(ctx, reason, orderNo, slipFile) {
   if (order.location && typeof order.location.lat === "number" && !isNaN(shopLat) && !isNaN(shopLng)) {
     km = distanceKm(shopLat, shopLng, order.location.lat, order.location.lng);
   }
-  const distanceLine = km != null ? `${km.toFixed(1)}km from Asok` : `Distance unknown (typed address, no pin)`;
+  const isPickup = order.fulfilment === "PICKUP";
+  if (order.branchName) km = order.distanceKm;
+  const distanceLine = km != null ? `${km.toFixed(1)}km from ${order.branchName || "Asok"}` : `Distance unknown (typed address, no pin)`;
   const addressLine = order.addressText && order.addressText.trim() ? order.addressText.trim() : "(pin only)";
 
   const text = [
     `⚠️ CHECK SLIP #${orderNo} for ${order.name || "unknown"}\n${order.phone || "no phone"}`,
     `ITEMS\n${itemRows(lines)}`,
     `SLIP SHOULD SHOW ฿${total}\nFood ฿${foodTotal}\nDelivery ฿${deliveryFeeAmount}`,
-    `DELIVER TO\n${addressLine}\nRider note: ${order.addressNote || "none"}\n${distanceLine}${mapsLink ? `\nMap: ${mapsLink}` : ""}`,
+    isPickup ? "PICK UP AT CHAN" : `DELIVER TO\n${addressLine}\nRider note: ${order.addressNote || "none"}\n${distanceLine}${mapsLink ? `\nMap: ${mapsLink}` : ""}`,
     `WHY: ${reason}`,
     slipUrl
       ? `Slip is below. If it shows ฿${total}, reply:\nok ${orderNo}`
@@ -3941,6 +3976,7 @@ function applyShopSettings(saved) {
   }
   applyHours(saved.hours);
   applyTiers(saved.tiers);
+  if (saved.branches) branchLib.state.chanOpen = saved.branches.chanOpen === true;
 }
 
 // Stock counts and sold out flags are saved to the Shop Settings tab a few seconds after any change, and once more when the
@@ -3976,6 +4012,7 @@ async function persistShopSettings() {
     shopSettings.save("tiers", snap.tiers),
     shopSettings.save("noodles", noodleLib.snapshot(PASTA_OPTIONS)),
     shopSettings.save("aliases", aliasLib.customAliases()),
+    shopSettings.save("branches", branchLib.state),
   ]);
   return results.every(Boolean);
 }
@@ -4021,6 +4058,7 @@ try {
     clearItemPromo,
     setHours: (h) => applyHours(h),
     setTiers: (t) => applyTiers(t),
+    setChanOpen: (open) => { branchLib.state.chanOpen = open; },
     state: () => ({
       now: bangkokNow().toISOString(),
       open: { isOpen: isShopOpen(), message: isShopOpen() ? null : closedMessage(), override: manualOpenOverride, closures: scheduledClosures, special: specialHours, blocks: liveSlotBlocks(), normalHours: `Mon-Fri ${OPEN_HOUR}:00-${LUNCH_CLOSE_HOUR}:${String(LUNCH_CLOSE_MINUTE).padStart(2, "0")} and ${DINNER_OPEN_HOUR}:00-${CLOSE_HOUR}:00` },
@@ -4030,6 +4068,7 @@ try {
       categories: CATEGORIES,
       menu: MENU.map((d) => ({ id: d.id, name: d.name, price: d.price, category: d.category, description: d.description || "", available: !isUnavailable(d.id), image: d.image || null, requiresPasta: !!d.requiresPasta, requiresSize: !!d.requiresSize, offersNoodles: offersNoodles(d), noodleSkip: noodleLib.skippedIds(d), noodleOrder: noodleLib.orderIds(d), noodleRecommend: noodleLib.recommendedIds(d, PASTA_OPTIONS), ageRestricted: !!d.ageRestricted, group: d.group || "" })),
       noodles: noodleLib.snapshot(PASTA_OPTIONS),
+      chanOpen: branchLib.state.chanOpen,
       removed: menuStore.listRemoved().map((d) => ({ id: d.id, name: d.name, price: d.price, category: d.category })),
       delivery: { freeMin: FREE_DELIVERY_MIN, smallFee: SMALL_ORDER_FEE, ...ZONE_FEES },
     }),
@@ -4064,7 +4103,7 @@ menuStore
         stockSavingOn = true;
       }, 20000).unref();
     }
-    applyShopSettings({ announcement: saved.announcement, storewide: saved.promos && saved.promos.storewide, itemPromos: saved.promos && saved.promos.itemPromos, hours: saved.hours, tiers: saved.tiers });
+    applyShopSettings({ announcement: saved.announcement, storewide: saved.promos && saved.promos.storewide, itemPromos: saved.promos && saved.promos.itemPromos, hours: saved.hours, tiers: saved.tiers, branches: saved.branches });
   })
   .catch((err) => console.error("Shop settings failed to apply:", err.message))
   .finally(() => {

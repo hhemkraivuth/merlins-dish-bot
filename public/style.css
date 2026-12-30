@@ -1130,3 +1130,7 @@ button, input, textarea, select {
 .intro-menu-btn { display: block; width: 100%; margin-top: 14px; padding: 12px; border: 0; border-radius: 99px; background: #FBF8F2; color: var(--red); font-family: var(--font-headline); font-size: 20px; text-transform: uppercase; cursor: pointer; }
 .item-card.intro-flash { animation: introFlash 2.4s ease-out 1; }
 @keyframes introFlash { 0%, 60% { box-shadow: 0 0 0 4px var(--yellow); } 100% { box-shadow: 0 0 0 0 rgba(255, 198, 23, 0); } }
+
+/* Chan branch: keep "Pick up at Chan branch" on one line */
+#fulfil-group .pill { white-space: nowrap; }
+#fulfil-group .pill[data-fulfil="PICKUP"] { flex: 1.9; }

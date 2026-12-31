@@ -1134,3 +1134,14 @@ button, input, textarea, select {
 /* Chan branch: keep "Pick up at Chan branch" on one line */
 #fulfil-group .pill { white-space: nowrap; }
 
+
+/* Pick up: the branch card, a smaller cousin of the welcome card */
+.branch-card { position: relative; margin: 34px 0 0; padding: 42px 16px 18px; background: var(--red); color: #FBF8F2; border-radius: 20px; text-align: center; animation: branch-in .25s ease-out; }
+.branch-tag { display: inline-block; padding: 4px 10px; border-radius: 6px; background: var(--yellow); color: var(--navy); font-family: var(--font-headline); font-size: 14px; text-transform: uppercase; transform: rotate(-3deg); }
+.branch-name { margin: 10px 0 4px; font-family: var(--font-headline); font-size: 32px; line-height: 1.1; text-transform: uppercase; }
+.branch-line { margin: 0; font-size: 15px; }
+.branch-btn { display: block; margin-top: 16px; padding: 12px; border-radius: 99px; background: #FBF8F2; color: var(--red); font-family: var(--font-headline); font-size: 18px; text-transform: uppercase; text-decoration: none; }
+.branch-btn:active { transform: scale(.97); }
+.branch-hint { text-align: center; margin-top: 12px; }
+@keyframes branch-in { from { opacity: 0; transform: scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .branch-card { animation: none; } }

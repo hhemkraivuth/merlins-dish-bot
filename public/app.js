@@ -1599,6 +1599,8 @@ function setupBranches() {
   const chan = chanBranch();
   if (!chan) return;
   document.getElementById("pickup-status").textContent = "No delivery fee";
+  document.querySelector(".branch-card").classList.remove("soon");
+  document.getElementById("pickup-line").classList.add("hidden");
   document.getElementById("pickup-hint").classList.add("hidden");
   const link = document.getElementById("pickup-map");
   link.href = chan.mapUrl;

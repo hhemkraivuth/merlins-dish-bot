@@ -24,7 +24,6 @@ let SAVED_PROFILE = null; // { name, phone, location, addressText, addressNote }
 
 // Where this customer came from (e.g. ?src=gnew on the new Grab customer card, ?src=gback on the return card, ?src=ig
 // on Instagram). Read once, kept for the session, and sent with the order. LIFF may hand the query over in liff.state.
-const CARD_SOURCES = ["gnew", "gback"]; // must match GRAB_CARD_SOURCES in server.js
 function entrySource() {
   try {
     const saved = sessionStorage.getItem("entrySrc");
@@ -998,10 +997,7 @@ async function runCustomerLookup() {
 // Merlin doesn't do fluff or sweet talk, just a straight, warm nudge.
 function progressCopy(state) {
   if (!state || !state.found) {
-    if (CARD_SOURCES.includes(entrySource())) {
-      return "Welcome to ordering direct. Your first order counts double, so you start at 2 of 5 towards a free Bacon Steak.";
-    }
-    return "You're new here. Don't worry, your rewards start counting now.";
+    return "Welcome to ordering direct. Your first order counts double, so you start at 2 of 5 towards a free Bacon Steak.";
   }
   if (state.canRedeemHigh) {
     return "Order ten. This one's on Merlin's.";

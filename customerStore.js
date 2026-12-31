@@ -92,6 +92,7 @@ const NEW_HEADERS = {
   lastLng: "Last lng",
   lastAddress: "Last address",
   lastNote: "Last rider note",
+  bonus: "Welcome stamp", // the free stamp on a first order, so it is never counted as a second order
 };
 
 let layoutCache = null;
@@ -257,7 +258,7 @@ function tierEligibility(orderCount) {
 // null if sheets isn't configured / the write failed.
 // Only the cells it owns are written, so any other columns on the tab are left alone.
 // startBonus: extra orders credited ONLY on a customer's very first order (a phone number not yet in the Customers tab),
-// used for the Grab thank you card QR codes. It is ignored for anyone already on the ladder.
+// the welcome stamp. It is ignored for anyone already on the ladder.
 async function recordOrder({ phone: rawPhone, name, lineUserId, redeemedTier, lastLat, lastLng, lastAddress, lastNote, startBonus }) {
   const phone = normalisePhone(rawPhone);
   const client = getClient();
@@ -272,7 +273,7 @@ async function recordOrder({ phone: rawPhone, name, lineUserId, redeemedTier, la
     let newOrderCount = priorCount + 1;
     const isFirstEver = !existing || !existing.found;
     if (isFirstEver && Number.isInteger(startBonus) && startBonus > 0 && startBonus <= 2) {
-      newOrderCount += startBonus; // first direct order from a Grab card counts double (1 + 1 = 2 of 5)
+      newOrderCount += startBonus; // every first direct order counts double (1 + 1 = 2 of 5)
     }
     if (redeemedTier === TIER_LOW || redeemedTier === TIER_HIGH) {
       newOrderCount = 0; // reset the ladder on any redemption
@@ -289,6 +290,9 @@ async function recordOrder({ phone: rawPhone, name, lineUserId, redeemedTier, la
       lastAddress: lastAddress || e.lastAddress || "",
       lastNote: lastNote || e.lastNote || "",
     };
+    // Only written for a new customer, or cleared when a redemption resets the ladder.
+    if (isFirstEver) values.bonus = newOrderCount - 1 || "";
+    else if (redeemedTier === TIER_LOW || redeemedTier === TIER_HIGH) values.bonus = "";
 
     if (!existing || !existing.found) {
       // Leading apostrophe tells Google Sheets to keep this as text, so the

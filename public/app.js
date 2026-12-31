@@ -1599,9 +1599,15 @@ function setupBranches() {
   const chan = chanBranch();
   if (!chan) return;
   document.getElementById("pickup-status").textContent = "No delivery fee";
+  document.querySelector(".branch-card").classList.remove("soon");
+  document.getElementById("pickup-line").classList.add("hidden");
+  document.getElementById("pickup-hint").classList.add("hidden");
+  document.querySelector(".branch-card .intro-logo").classList.add("hidden");
   const link = document.getElementById("pickup-map");
   link.href = chan.mapUrl;
   link.textContent = "📍 Open in Google Maps";
+  link.className = "branch-link";
+  document.getElementById("pickup-status").className = "branch-status";
   document.getElementById("rate-title").textContent = "Delivery rates, same from Asok and Sathorn";
 }
 

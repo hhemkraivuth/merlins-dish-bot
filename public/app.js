@@ -1596,6 +1596,7 @@ function setFulfilment(kind) {
 }
 function setupBranches() {
   document.querySelectorAll("[data-fulfil]").forEach((b) => b.addEventListener("click", () => setFulfilment(b.dataset.fulfil)));
+  document.getElementById("hint-delivery").addEventListener("click", () => setFulfilment("DELIVERY"));
   const chan = chanBranch();
   if (!chan) return;
   document.getElementById("pickup-status").textContent = "No delivery fee";

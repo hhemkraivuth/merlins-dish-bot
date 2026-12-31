@@ -1582,24 +1582,28 @@ function nearestBranch(lat, lng) {
   return best;
 }
 function setFulfilment(kind) {
-  fulfilment = chanBranch() ? kind : "DELIVERY";
+  fulfilment = kind;
   const pickup = fulfilment === "PICKUP";
+  const soon = pickup && !chanBranch(); // shown so people know about it, but nothing can be ordered
   document.querySelectorAll("[data-fulfil]").forEach((b) => b.classList.toggle("active", b.dataset.fulfil === fulfilment));
   ["location-group", "rider-note-group", "rate-strip"].forEach((id) => document.getElementById(id).classList.toggle("hidden", pickup));
   document.getElementById("pickup-card").classList.toggle("hidden", !pickup);
+  ["timing-group", "to-review-btn"].forEach((id) => document.getElementById(id).classList.toggle("hidden", soon));
+  document.getElementById("delivery-title").textContent = pickup ? "Pick up details" : "Delivery details";
+  document.querySelector('label[for="schedule-date"]').textContent = pickup ? "Pick up date" : "Delivery date";
+  document.querySelector('label[for="schedule-time"]').textContent = pickup ? "Pick up time" : "Delivery time";
   if (!pickup && map) setTimeout(() => map.invalidateSize(), 50);
 }
 function setupBranches() {
-  const chan = chanBranch();
-  if (!chan) return; // until it opens, the pick up button stays greyed out as "coming soon"
-  const pill = document.querySelector('[data-fulfil="PICKUP"]');
-  pill.disabled = false;
-  pill.classList.remove("soon");
-  pill.textContent = "🛍 Pick up at Sathorn branch";
-  document.getElementById("delivery-title").textContent = "Delivery or pick up";
-  document.getElementById("pickup-map").href = chan.mapUrl;
-  document.getElementById("rate-title").textContent = "Delivery rates, same from Asok and Sathorn";
   document.querySelectorAll("[data-fulfil]").forEach((b) => b.addEventListener("click", () => setFulfilment(b.dataset.fulfil)));
+  const chan = chanBranch();
+  if (!chan) return;
+  document.getElementById("pickup-status").textContent = "No delivery fee";
+  document.getElementById("pickup-hint").classList.add("hidden");
+  const link = document.getElementById("pickup-map");
+  link.href = chan.mapUrl;
+  link.textContent = "📍 Open in Google Maps";
+  document.getElementById("rate-title").textContent = "Delivery rates, same from Asok and Sathorn";
 }
 
 function setDeliveryLocation(lat, lng) {

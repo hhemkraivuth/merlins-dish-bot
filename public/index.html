@@ -188,11 +188,20 @@
       <label>How would you like it?</label>
       <div class="pill-toggle">
         <button type="button" class="pill active" data-fulfil="DELIVERY">🛵 Delivery</button>
-        <button type="button" class="pill soon" data-fulfil="PICKUP" disabled>🛍 Sathorn branch<small>Coming soon</small></button>
+        <button type="button" class="pill" data-fulfil="PICKUP">🛍 Pick up</button>
       </div>
     </section>
 
-    <section class="field-group">
+    <section class="field-group hidden" id="pickup-card">
+      <div class="location-result">
+        <strong>Sathorn branch</strong><br>
+        <span id="pickup-status">Opening soon</span><br>
+        <a id="pickup-map" href="https://maps.app.goo.gl/1tmPayzRoFhDJ5mU8" target="_blank" rel="noopener">📍 See where we'll be</a>
+      </div>
+      <p class="hint" id="pickup-hint">For now, tap Delivery to order.</p>
+    </section>
+
+    <section class="field-group" id="timing-group">
       <label>When would you like this?</label>
       <div class="pill-toggle">
         <button type="button" class="pill active" data-timing="ASAP">🕐 Right away</button>
@@ -209,13 +218,6 @@
         <p class="hint">Between 11:00 and 21:00</p>
 
         <div id="schedule-confirm-msg" class="hint hidden"></div>
-      </div>
-    </section>
-
-    <section class="field-group hidden" id="pickup-card">
-      <div class="location-result">
-        Pick up from our Sathorn branch. No delivery fee.<br>
-        <a id="pickup-map" target="_blank" rel="noopener">📍 Open in Google Maps</a>
       </div>
     </section>
 

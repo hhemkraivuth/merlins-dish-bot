@@ -52,7 +52,7 @@ let timing = "ASAP";
 let scheduleDate = null; // "YYYY-MM-DD"
 let scheduleTime = null; // "HH:mm"
 let deliveryLocation = null; // { lat, lng } or null
-let fulfilment = "DELIVERY"; // or "PICKUP" (Chan only)
+let fulfilment = "DELIVERY"; // or "PICKUP" (Sathorn only)
 let manualAddress = "";
 let needsManualFee = null; // true/false/null (unknown yet) -- only true beyond the flat-rate tiers (>10km)
 let confirmedDeliveryFee = 0; // auto-set for 0-5km tiers, or set once Merlin's Dish replies for a >5km order
@@ -1570,7 +1570,7 @@ function useMyLocation(silent) {
   );
 }
 
-// Chan branch. SHOP_INFO.branches is only sent once Chan is switched on.
+// Sathorn branch. SHOP_INFO.branches is only sent once Chan is switched on.
 const chanBranch = () => ((SHOP_INFO.branches || []).find((b) => b.id === "chan") || null);
 let nearestName = "";
 function nearestBranch(lat, lng) {
@@ -1591,11 +1591,14 @@ function setFulfilment(kind) {
 }
 function setupBranches() {
   const chan = chanBranch();
-  if (!chan) return;
-  document.getElementById("fulfil-group").classList.remove("hidden");
+  if (!chan) return; // until it opens, the pick up button stays greyed out as "coming soon"
+  const pill = document.querySelector('[data-fulfil="PICKUP"]');
+  pill.disabled = false;
+  pill.classList.remove("soon");
+  pill.textContent = "🛍 Pick up at Sathorn branch";
   document.getElementById("delivery-title").textContent = "Delivery or pick up";
   document.getElementById("pickup-map").href = chan.mapUrl;
-  document.getElementById("rate-title").textContent = "Delivery rates, same from Asok and Chan";
+  document.getElementById("rate-title").textContent = "Delivery rates, same from Asok and Sathorn";
   document.querySelectorAll("[data-fulfil]").forEach((b) => b.addEventListener("click", () => setFulfilment(b.dataset.fulfil)));
 }
 
@@ -1816,7 +1819,7 @@ function renderReviewScreen() {
   const grandTotal = foodTotal + deliveryFee;
   document.getElementById("review-food-total").textContent = `฿${foodTotal}`;
   document.getElementById("review-delivery").textContent =
-    fulfilment === "PICKUP" ? "Pick up at Chan branch" : deliveryFee === 0 ? "FREE (within 2km)" : `฿${deliveryFee}`;
+    fulfilment === "PICKUP" ? "Pick up at Sathorn branch" : deliveryFee === 0 ? "FREE (within 2km)" : `฿${deliveryFee}`;
   document.getElementById("review-timing").textContent =
     timing === "ASAP"
       ? "Right away"
@@ -1931,8 +1934,8 @@ async function submitOrder() {
         ? `Payment received! Your order is confirmed for delivery on ${formatDateDDMMYYYY(scheduleDate)} at ${scheduleTime}.`
         : "All set! The food will be with you shortly. You can close this window.";
     const finalMessage = fulfilment !== "PICKUP" ? placedMessage
-      : timing === "SCHEDULED" ? `Payment received! Pick up at our Chan branch on ${formatDateDDMMYYYY(scheduleDate)} at ${scheduleTime}.`
-      : "All set! Pick up at our Chan branch. You can close this window.";
+      : timing === "SCHEDULED" ? `Payment received! Pick up at our Sathorn branch on ${formatDateDDMMYYYY(scheduleDate)} at ${scheduleTime}.`
+      : "All set! Pick up at our Sathorn branch. You can close this window.";
     const confirmTitle = document.getElementById("confirm-title");
     const confirmMessage = document.getElementById("confirm-message");
     if (data.manualReview) {

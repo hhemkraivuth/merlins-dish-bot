@@ -3250,7 +3250,7 @@ app.post("/api/place-order", upload.single("slip"), async (req, res) => {
     if (!branchLib.state.chanOpen) {
       return res.status(409).json({ success: false, error: "PICKUP_UNAVAILABLE", message: "Pick up isn't available right now. Please choose delivery." });
     }
-    Object.assign(order, { branchName: "Chan", distanceKm: null, needsManualFee: false, feeRequestId: null, location: null, addressText: null, addressNote: "" });
+    Object.assign(order, { branchName: "Sathorn", distanceKm: null, needsManualFee: false, feeRequestId: null, location: null, addressText: null, addressNote: "" });
   } else if (branchLib.state.chanOpen && order.location && Number.isFinite(order.location.lat) && Number.isFinite(order.location.lng)) {
     const near = branchLib.nearest(order.location.lat, order.location.lng);
     if (near) { order.distanceKm = near.km; order.branchName = near.branch.name; }
@@ -3393,7 +3393,7 @@ async function completeLiffOrder(ctx) {
 
   const isPickup = order.fulfilment === "PICKUP";
   const fullAddress = isPickup
-    ? "PICK UP at Chan"
+    ? "PICK UP at Sathorn"
     : order.location
     ? await describeLocation(order.location.lat, order.location.lng)
     : order.addressText || "(not provided)";
@@ -3429,7 +3429,7 @@ async function completeLiffOrder(ctx) {
         `ITEMS\n${itemRows(lines)}`,
         `TOTAL ฿${total}\nFood ฿${foodTotal}\n${totalDiscount > 0 ? `Discount -฿${totalDiscount}${promoLabelsUsed.length ? ` (${promoLabelsUsed.join(", ")})` : ""}\n` : ""}Delivery ${deliveryLine}`,
         isPickup
-          ? `PICK UP AT CHAN\n${order.name}\n${order.phone}`
+          ? `PICK UP AT SATHORN\n${order.name}\n${order.phone}`
           : `DELIVER TO\n${order.name}\n${order.phone}\n${/^https?:/.test(fullAddress) ? (order.addressText || "(pin only)") : fullAddress}\nRider note: ${order.addressNote || "none"}${mapsLink ? `\nMap: ${mapsLink}` : ""}`,
         manual
           ? `PAYMENT\nPaid via: ${order.paymentMethod}\nSlip checked by you`
@@ -3503,7 +3503,7 @@ async function completeLiffOrder(ctx) {
     let confirmationText;
     if (isPickup) {
       const when = isScheduled ? ` on ${scheduledForMoment.format("DD/MM/YYYY")} at ${scheduledForMoment.format("HH:mm")}` : "";
-      confirmationText = `Payment received! Your order is confirmed for pick up at our Chan branch${when}.\n${branchLib.CHAN.mapUrl}\nThank you for ordering from Merlin's Dish!`;
+      confirmationText = `Payment received! Your order is confirmed for pick up at our Sathorn branch${when}.\n${branchLib.CHAN.mapUrl}\nThank you for ordering from Merlin's Dish!`;
     } else if (isScheduled) {
       const prettyDate = scheduledForMoment.format("DD/MM/YYYY");
       const prettyTime = scheduledForMoment.format("HH:mm");
@@ -3628,7 +3628,7 @@ async function forwardLiffOrderForManualReview(ctx, reason, orderNo, slipFile) {
     `⚠️ CHECK SLIP #${orderNo} for ${order.name || "unknown"}\n${order.phone || "no phone"}`,
     `ITEMS\n${itemRows(lines)}`,
     `SLIP SHOULD SHOW ฿${total}\nFood ฿${foodTotal}\nDelivery ฿${deliveryFeeAmount}`,
-    isPickup ? "PICK UP AT CHAN" : `DELIVER TO\n${addressLine}\nRider note: ${order.addressNote || "none"}\n${distanceLine}${mapsLink ? `\nMap: ${mapsLink}` : ""}`,
+    isPickup ? "PICK UP AT SATHORN" : `DELIVER TO\n${addressLine}\nRider note: ${order.addressNote || "none"}\n${distanceLine}${mapsLink ? `\nMap: ${mapsLink}` : ""}`,
     `WHY: ${reason}`,
     slipUrl
       ? `Slip is below. If it shows ฿${total}, reply:\nok ${orderNo}`

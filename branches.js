@@ -1,5 +1,5 @@
 // Merlin's Dish branches. Chan stays hidden from customers until it is switched on (Shop Settings "branches").
-const CHAN = { id: "chan", name: "Chan", lat: 13.712082, lng: 100.526159, mapUrl: "https://maps.app.goo.gl/1tmPayzRoFhDJ5mU8" };
+const CHAN = { id: "chan", name: "Sathorn", lat: 13.712082, lng: 100.526159, mapUrl: "https://maps.app.goo.gl/1tmPayzRoFhDJ5mU8" };
 
 const state = { chanOpen: false };
 

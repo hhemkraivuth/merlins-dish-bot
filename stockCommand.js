@@ -65,7 +65,7 @@ function parseBody(body, deps) {
 
 // state: { stockCount: Map, soldOut: Set, variantStockCount: Map, soldOutVariants: Set }, variantKey(itemId, variantId)
 function createStockCommand(env) {
-  const { MENU, SIZE_OPTIONS, PASTA_OPTIONS, resolveItemId, resolveVariantId, variantKey, stockCount, soldOut, variantStockCount, soldOutVariants } = env;
+  const { MENU, SIZE_OPTIONS, PASTA_OPTIONS, resolveItemId, resolveVariantId, variantKey, stockCount, soldOut, variantStockCount, soldOutVariants, onCount = () => {} } = env;
 
   // Works out what one dish's change would be, without applying it. Returns { error } or { apply(), summary, name }.
   function planOne(dish, restRaw) {
@@ -78,6 +78,7 @@ function createStockCommand(env) {
         name: dish.name,
         summary: n <= 0 ? `${dish.name} sold out` : `${dish.name} ${n}`,
         apply() {
+          onCount(dish.id);
           stockCount.set(dish.id, n);
           if (n <= 0) soldOut.add(dish.id);
           else soldOut.delete(dish.id);
@@ -130,6 +131,7 @@ function createStockCommand(env) {
       name: dish.name,
       summary: `${dish.name} (${summary})`,
       apply() {
+        onCount(dish.id);
         let clearedWholeDish = false;
         for (const { variant, n } of resolved) {
           const key = variantKey(dish.id, variant.id);

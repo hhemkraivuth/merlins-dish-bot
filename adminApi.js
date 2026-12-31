@@ -52,6 +52,22 @@ function mount(app, ctx) {
     res.json({ ok: true, message, saved, state: ctx.state() });
   }));
 
+  // Orders Lily types into BOH by hand: take the stock off like a web order, or give it back when the order is deleted.
+  router.post("/stock/sold", wrap(async (req, res) => {
+    const b = req.body || {};
+    if (!Array.isArray(b.lines) || (b.day && !DATE.test(String(b.day)))) return bad(res, "Send the lines and the day");
+    const taken = ctx.sellStock(b.lines, b.day);
+    const saved = await ctx.persist();
+    res.json({ ok: true, saved, taken });
+  }));
+  router.post("/stock/return", wrap(async (req, res) => {
+    const taken = (req.body || {}).taken;
+    if (!Array.isArray(taken)) return bad(res, "Send what was taken");
+    const back = ctx.returnStock(taken);
+    const saved = await ctx.persist();
+    res.json({ ok: true, saved, back });
+  }));
+
   // Any admin text command the LINE group understands: { text: "close 15/11 holiday" }. Returns what the bot would have replied.
   router.post("/command", wrap(async (req, res) => {
     const text = String((req.body || {}).text || "").trim();

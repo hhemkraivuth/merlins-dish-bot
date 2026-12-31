@@ -8,6 +8,7 @@ function snapshot(state) {
     stockCount: [...state.stockCount],
     soldOutVariants: [...state.soldOutVariants],
     variantStockCount: [...state.variantStockCount],
+    ...(state.countedAt && state.countedAt.size ? { countedAt: [...state.countedAt] } : {}),
   };
 }
 
@@ -21,6 +22,7 @@ function apply(state, saved) {
   strings(saved.soldOutVariants).forEach((k) => state.soldOutVariants.add(k));
   pairs(saved.stockCount).forEach(([id, n]) => state.stockCount.set(id, n));
   pairs(saved.variantStockCount).forEach(([k, n]) => state.variantStockCount.set(k, n));
+  if (state.countedAt) pairs(saved.countedAt).forEach(([k, n]) => state.countedAt.set(k, n));
   return true;
 }
 

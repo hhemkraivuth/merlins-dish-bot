@@ -60,6 +60,8 @@ const stockState = require("./stockState");
 const { resolveItemId, resolveVariantId, ITEM_ALIASES, SIZE_ALIASES, PASTA_ALIASES } = aliasLib;
 const { splitCloseReason, isPastDayRolled, removeDaysFromClosures } = require("./closeText");
 const { variantRemainingList } = require("./variantStock");
+const stockSale = require("./stockSale");
+const countedAt = new Map(); // dish id -> when its stock was last counted
 const { activePromoForItem, discountedPrice, getStorewidePromo, setStorewidePromo, getItemPromos, setItemPromo, clearItemPromo, bangkokTodayStr, isPromoLiveToday } = require("./promos");
 const { isAnnouncementLiveToday, getAnnouncement, setAnnouncement, clearAnnouncement } = require("./announcements");
 const { logOrder, logMenuTap, getTodaysMaxOrderNo, getDishOrderCounts, hasPassedAgeCheck, logAgeCheck } = require("./sheetLogger");
@@ -1873,6 +1875,7 @@ async function handleMenuImage(event, userId) {
 
 const { createStockCommand, stockBody } = require("./stockCommand");
 const stockCommand = createStockCommand({
+  onCount: (id) => countedAt.set(id, Date.now()),
   MENU, SIZE_OPTIONS, PASTA_OPTIONS, resolveItemId, resolveVariantId, variantKey,
   stockCount, soldOut, variantStockCount, soldOutVariants,
 });
@@ -3981,7 +3984,7 @@ function applyShopSettings(saved) {
 
 // Stock counts and sold out flags are saved to the Shop Settings tab a few seconds after any change, and once more when the
 // server is told to stop for a deploy, so a restart no longer wipes what was typed into the stock box or LINE group.
-const liveStock = () => ({ soldOut, stockCount, soldOutVariants, variantStockCount });
+const liveStock = () => ({ soldOut, stockCount, soldOutVariants, variantStockCount, countedAt });
 let lastStockJson = null;
 let savingStock = false;
 // Saving only starts once the saved stock has been read back, so a sheet that was briefly unreachable at start up can never
@@ -4050,6 +4053,8 @@ try {
     uploadMenuPhoto,
     persist: persistShopSettings,
     runStock: (body) => stockCommand.run(body),
+    sellStock: (lines, day) => stockSale.sell(liveStock(), MENU, lines, day),
+    returnStock: (taken) => stockSale.giveBack(liveStock(), taken),
     setAnnouncement,
     clearAnnouncement,
     getStorewidePromo,

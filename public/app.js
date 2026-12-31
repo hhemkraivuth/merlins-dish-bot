@@ -2012,7 +2012,7 @@ function resetOrder() {
   slipFile = null;
   document.getElementById("schedule-picker").classList.add("hidden");
   document.getElementById("schedule-confirm-msg").classList.add("hidden");
-  document.querySelectorAll("[data-timing]").forEach((b) => b.classList.toggle("active", b.dataset.timing === "ASAP"));
+  document.getElementById("timing-select").value = "ASAP";
   document.getElementById("cook-time-hint").classList.remove("hidden");
   document.getElementById("manual-address").value = "";
   document.getElementById("address-note").value = "";
@@ -2085,7 +2085,7 @@ function showClosedScreen() {
 async function switchToScheduled() {
   timing = "SCHEDULED";
   document.getElementById("cook-time-hint").classList.add("hidden");
-  document.querySelectorAll("[data-timing]").forEach((b) => b.classList.toggle("active", b.dataset.timing === "SCHEDULED"));
+  document.getElementById("timing-select").value = "SCHEDULED";
   document.getElementById("schedule-picker").classList.remove("hidden");
   showScreen("delivery-screen");
   await initSchedulePicker();
@@ -2144,20 +2144,17 @@ function wireStaticEvents() {
     renderRedeemOptions();
   });
 
-  document.querySelectorAll("[data-timing]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      timing = btn.dataset.timing;
-      document.getElementById("cook-time-hint").classList.toggle("hidden", timing !== "ASAP");
-      document.querySelectorAll("[data-timing]").forEach((b) => b.classList.toggle("active", b === btn));
-      document.getElementById("schedule-picker").classList.toggle("hidden", timing !== "SCHEDULED");
-      if (timing === "SCHEDULED") {
-        await initSchedulePicker();
-      } else {
-        scheduleDate = null;
-        scheduleTime = null;
-        document.getElementById("schedule-confirm-msg").classList.add("hidden");
-      }
-    });
+  document.getElementById("timing-select").addEventListener("change", async (e) => {
+    timing = e.target.value;
+    document.getElementById("cook-time-hint").classList.toggle("hidden", timing !== "ASAP");
+    document.getElementById("schedule-picker").classList.toggle("hidden", timing !== "SCHEDULED");
+    if (timing === "SCHEDULED") {
+      await initSchedulePicker();
+    } else {
+      scheduleDate = null;
+      scheduleTime = null;
+      document.getElementById("schedule-confirm-msg").classList.add("hidden");
+    }
   });
 
   document.getElementById("schedule-date").addEventListener("change", async (e) => {

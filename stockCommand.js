@@ -193,10 +193,16 @@ function createStockCommand(env) {
 
 // Does this text look like a stock "left" command? Handles "left tpb 3, bolo 8" and the "left" + new lines form.
 // Returns the body after the keyword, or null.
+// A count message: "left" or "setstock" followed by something with a number in it. Chat that merely starts with
+// "left" ("left the keys downstairs") is not one.
+function isStockCount(text) {
+  return /^\s*(left|setstock)\b[\s\S]*\d/i.test(String(text || ""));
+}
+
 function stockBody(text) {
   const m = /^(left|setstock)\b[\s:]*([\s\S]*)$/i.exec(String(text || "").trim());
   if (!m) return null;
   return m[2].trim() ? m[2] : null;
 }
 
-module.exports = { createStockCommand, stockBody, splitSegments, parseBody };
+module.exports = { isStockCount, createStockCommand, stockBody, splitSegments, parseBody };

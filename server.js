@@ -1872,7 +1872,7 @@ async function handleMenuImage(event, userId) {
   }
 }
 
-const { createStockCommand, stockBody } = require("./stockCommand");
+const { isStockCount, createStockCommand, stockBody } = require("./stockCommand");
 const stockCommand = createStockCommand({
   onCount: (id) => countedAt.set(id, Date.now()),
   MENU, SIZE_OPTIONS, PASTA_OPTIONS, resolveItemId, resolveVariantId, variantKey,
@@ -3801,6 +3801,16 @@ async function handleEvent(event) {
         return handleFeeReply(event.replyToken, parseFloat(parts[1]), parts[0].padStart(3, "0"));
       }
       return handleFeeReply(event.replyToken, parseFloat(parts[0]), null);
+    }
+
+    // Stock counts ("left dbs 1, cs 4") work for anyone in the private order group, so staff can keep them up to
+    // date. Every other admin command stays with the owner's own account (below).
+    if (event.source.type === "group" && event.source.groupId === process.env.LINE_INTERNAL_TARGET_ID && isStockCount(text)) {
+      const handled = await handleAdminCommand(event.replyToken, text);
+      if (handled) {
+        persistShopSettings().catch(() => {});
+        return;
+      }
     }
 
     if (process.env.ADMIN_USER_ID && userId === process.env.ADMIN_USER_ID) {

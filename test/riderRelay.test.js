@@ -16,3 +16,9 @@ test("a failure is said out loud", async () => {
   const post = async () => { throw new Error("down"); };
   assert.match(await relayRider("rider 001 68", post), /send it again/i);
 });
+
+test("a picture that is not a Grab screen gets no reply", async () => {
+  const { relayGrabScreen } = require("../riderRelay");
+  assert.strictEqual(await relayGrabScreen(Buffer.from("x"), async () => ({ data: { replies: [] } })), null);
+  assert.strictEqual(await relayGrabScreen(Buffer.from("x"), async () => ({ data: { replies: ["done"] } })), "done");
+});

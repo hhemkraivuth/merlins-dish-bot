@@ -22,4 +22,17 @@ async function relayRider(text, post = axios.post) {
   }
 }
 
-module.exports = { isRiderMessage, relayRider };
+// A Grab menu screenshot sent to the order group. The back office reads it and sets the stock. Returns the reply, or
+// null for any other photo so the group stays quiet.
+async function relayGrabScreen(buffer, post = axios.post) {
+  const token = String(process.env.ADMIN_API_TOKEN || "").trim();
+  try {
+    const res = await post(`${process.env.BOH_URL || BOH_URL}/api/bot/grab-screen`, { image: buffer.toString("base64"), mime: "image/jpeg" }, { headers: { "x-admin-token": token }, timeout: 45000, maxBodyLength: 6 * 1024 * 1024 });
+    return res.data.replies.length ? res.data.replies.join("\n\n") : null;
+  } catch (err) {
+    console.error("Grab screenshot relay failed:", err.message);
+    return "I couldn't read that picture just now. If it was your Grab menu, send it again or type: left dbs 1, cs 4";
+  }
+}
+
+module.exports = { isRiderMessage, relayRider, relayGrabScreen };

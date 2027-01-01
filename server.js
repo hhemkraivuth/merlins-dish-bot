@@ -87,7 +87,7 @@ const {
   isDateBlocked,
 } = require("./scheduling");
 const { markOrderForReminderJob, startReminderCron } = require("./scheduled-reminder");
-const { isRiderMessage, relayRider } = require("./riderRelay");
+const { isRiderMessage, relayRider, relayGrabScreen } = require("./riderRelay");
 const menuStore = require("./menuStore");
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -3722,6 +3722,19 @@ async function handleEvent(event) {
     Date.now() < pendingMenuImage.expiresAt
   ) {
     return handleMenuImage(event, userId);
+  }
+
+  // Pictures in the private order group are never payment slips. A Grab menu screenshot there sets the stock.
+  if (event.type === "message" && event.message.type === "image" && event.source.type === "group" && event.source.groupId === process.env.LINE_INTERNAL_TARGET_ID) {
+    try {
+      const chunks = [];
+      for await (const chunk of await client.getMessageContent(event.message.id)) chunks.push(chunk);
+      const reply = await relayGrabScreen(Buffer.concat(chunks));
+      if (reply) await client.replyMessage(event.replyToken, { type: "text", text: reply });
+    } catch (err) {
+      console.error("Order group picture failed:", err.message);
+    }
+    return;
   }
 
   if (event.type === "message" && event.message.type === "image") {

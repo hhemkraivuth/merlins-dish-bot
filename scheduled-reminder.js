@@ -34,7 +34,8 @@ const scheduledOrders = new Map();
 // }
 
 function markOrderForReminderJob({ orderId, customerName, itemsSummary, scheduledFor }) {
-  scheduledOrders.set(orderId, {
+  // Two orders must never share a slot, or one reminder replaces the other.
+  scheduledOrders.set(orderId || Symbol(), {
     orderId,
     customerName,
     itemsSummary,
@@ -67,6 +68,12 @@ function startReminderCron(pushFn) {
   );
 }
 
+// Laid out to be read at a glance in the kitchen: one item per line.
+function reminderText(title, entry) {
+  const who = entry.orderId ? `#${entry.orderId} ${entry.customerName}` : entry.customerName;
+  return `${title}\nDue today at ${entry.scheduledFor.format("HH:mm")}\n${who}\n\nITEMS\n${entry.itemsSummary}`;
+}
+
 async function maybeSendKitchenOpenReminder(entry, now, pushFn) {
   if (entry.kitchenOpenReminderSent) return;
 
@@ -83,7 +90,7 @@ async function maybeSendKitchenOpenReminder(entry, now, pushFn) {
   if (now.isSame(deliveryDateStr, "day") && (now.isAfter(elevenAmOnDeliveryDay) || now.isSame(elevenAmOnDeliveryDay))) {
     entry.kitchenOpenReminderSent = true;
     await pushFn(
-      `Kitchen open -- pre-order due today:\n#${entry.orderId} -- ${entry.customerName} -- ${entry.scheduledFor.format("HH:mm")} -- ${entry.itemsSummary}`
+      reminderText("👩‍🍳 KITCHEN OPEN", entry)
     );
   }
 }
@@ -95,7 +102,7 @@ async function maybeSendOneHourReminder(entry, now, pushFn) {
   if (now.isAfter(oneHourBefore) || now.isSame(oneHourBefore)) {
     entry.oneHourReminderSent = true;
     await pushFn(
-      `1 hour to delivery -- pre-order due at ${entry.scheduledFor.format("HH:mm")} today:\n#${entry.orderId} -- ${entry.customerName} -- ${entry.itemsSummary}`
+      reminderText("⏰ 1 HOUR TO DELIVERY", entry)
     );
   }
 }
@@ -105,13 +112,13 @@ async function maybeSendOneHourReminder(entry, now, pushFn) {
 // a safety net in case a reminder somehow never fires, so this map
 // doesn't grow forever).
 function pruneOldEntries(now) {
-  for (const [orderId, entry] of scheduledOrders.entries()) {
+  for (const [key, entry] of scheduledOrders.entries()) {
     const bothSent = entry.kitchenOpenReminderSent && entry.oneHourReminderSent;
     const wellPast = now.isAfter(entry.scheduledFor.add(1, "day"));
     if (bothSent || wellPast) {
-      scheduledOrders.delete(orderId);
+      scheduledOrders.delete(key);
     }
   }
 }
 
-module.exports = { markOrderForReminderJob, startReminderCron };
+module.exports = { markOrderForReminderJob, startReminderCron, reminderText };

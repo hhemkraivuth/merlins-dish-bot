@@ -1803,7 +1803,7 @@ async function finishOrder(userId, replyToken, session) {
     markOrderForReminderJob({
       orderId: session.slipRef,
       customerName: session.name,
-      itemsSummary: orderText.replace(/\n/g, "; "),
+      itemsSummary: itemRows(lines),
       scheduledFor: session.scheduledFor,
     });
   }
@@ -3493,9 +3493,9 @@ async function completeLiffOrder(ctx) {
   // today -- see scheduled-reminder.js for the exact rule).
   if (isScheduled) {
     markOrderForReminderJob({
-      orderId: slip.transRef,
+      orderId: orderNo,
       customerName: order.name,
-      itemsSummary: orderText.replace(/\n/g, "; "),
+      itemsSummary: itemRows(lines),
       scheduledFor: scheduledForMoment,
     });
   }

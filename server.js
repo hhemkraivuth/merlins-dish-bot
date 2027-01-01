@@ -87,6 +87,7 @@ const {
   isDateBlocked,
 } = require("./scheduling");
 const { markOrderForReminderJob, startReminderCron } = require("./scheduled-reminder");
+const { isRiderMessage, relayRider } = require("./riderRelay");
 const menuStore = require("./menuStore");
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -3772,6 +3773,11 @@ async function handleEvent(event) {
         });
         return;
       }
+    }
+
+    // Rider fees typed right under the order, so nobody has to switch to the back of house group.
+    if (event.source.type === "group" && event.source.groupId === process.env.LINE_INTERNAL_TARGET_ID && isRiderMessage(text)) {
+      return client.replyMessage(event.replyToken, { type: "text", text: await relayRider(text.trim()) });
     }
 
     // "ok" / "ok 001" / "001 ok" in the private group places an order whose
